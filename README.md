@@ -7,7 +7,7 @@
 在 TVBox / 影视仓 / FongMi 影视的「配置地址」里填：
 
 ```
-https://raw.githubusercontent.com/the1323/tvbox/main/tv.json
+https://the1323.github.io/tvbox/tv.json
 ```
 
 只需填一次，以后源的增减会自动生效。打不开时可换备用地址（更新会晚几小时）：

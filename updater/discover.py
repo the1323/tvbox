@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import time
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import quote
 
@@ -84,12 +85,18 @@ def search_github(token, log=print, limit=40):
     """返回搜索到的文件。没有 token 或被限流时返回空，不影响主流程。"""
     files = {}
     for q in SEARCHES:
-        try:
-            data, _ = fetch_json("https://api.github.com/search/code", {"q": q, "per_page": limit}, tries=1,
-                                 headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"})
-        except FetchError as e:
-            log(f"  GitHub 搜索失败：{e}")
-            continue
+        data = {}
+        for wait in (20, 40, 0):  # 代码搜索限流很严，等一会儿再试
+            try:
+                data, _ = fetch_json("https://api.github.com/search/code", {"q": q, "per_page": limit}, tries=1,
+                                     headers={"Authorization": f"Bearer {token}",
+                                              "Accept": "application/vnd.github+json"})
+                break
+            except FetchError as e:
+                if not wait or "429" not in str(e):
+                    log(f"  GitHub 搜索失败：{e}")
+                    return list(files)
+                time.sleep(wait)
         for i in data.get("items") or []:
             if not ADULT_FILE_RE.search(i["path"]):
                 ref = i["url"].rsplit("ref=", 1)[-1]
