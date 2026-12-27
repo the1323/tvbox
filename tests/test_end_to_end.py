@@ -95,7 +95,7 @@ def root(server, tmp_path, monkeypatch):
         (tmp_path / "config.json").write_text(json.dumps({
             "upstreams": [], "extra_apis": apis, "blocked": [], "names": {}, "search_keywords": ["庆余年", "仙逆"],
             "samples": 6, "retry_wait": 0, "min_play_rate": 0.9, "min_run_rate": 0.75, "min_sites": 1, "max_sites": 20,
-            "alert_after_days": 3, **cfg}), encoding="utf-8")
+            "alert_after_days": 3, "trust_home_days": 30, **cfg}), encoding="utf-8")
         return tmp_path
     return setup
 
@@ -120,6 +120,21 @@ def test_home_result_vetoes_source(root):
     sites = json.loads((r / "tv.json").read_text(encoding="utf-8"))["sites"]
     assert [s["key"] for s in sites] == ["goodm3u8"]
     assert "在家里的网络" in (r / "REPORT.md").read_text(encoding="utf-8")
+
+
+def test_home_result_keeps_source_github_cannot_reach(root):
+    r = root(["good", "homeonly"])
+    app.run(r, log=lambda *_: None, home=True)
+    MODE.update(homeonly="geo")  # GitHub 从来播不了
+    app.run(r, log=lambda *_: None)
+    keys = [s["key"] for s in json.loads((r / "tv.json").read_text(encoding="utf-8"))["sites"]]
+    assert "homeonlym3u8" in keys
+    MODE.clear()
+    app.run(r, log=lambda *_: None)  # GitHub 成功过一次之后
+    MODE.update(homeonly="geo")  # 再失败就说明真的坏了
+    app.run(r, log=lambda *_: None)
+    keys = [s["key"] for s in json.loads((r / "tv.json").read_text(encoding="utf-8"))["sites"]]
+    assert keys == ["goodm3u8"]
 
 
 def test_published_source_gets_a_second_chance(root):

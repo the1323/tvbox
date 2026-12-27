@@ -27,5 +27,6 @@
   "min_run_rate": 0.7,
   "min_sites": 4,
   "max_sites": 20,
+  "trust_home_days": 30,
   "alert_after_days": 3
 }

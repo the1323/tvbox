@@ -50,6 +50,19 @@ def check_group(group, cfg, history):
     return None, failed, None
 
 
+def trusted_from_home(rec, github_history, now, cfg):
+    """家里实测稳定、而 GitHub 服务器从来没连通过的源：以家里为准。
+
+    GitHub 曾经能播、现在不能播的，说明源真的坏了，不适用。
+    """
+    if not rec or "site" not in rec or any(ok for ok, _ in github_history):
+        return None
+    age = now - dt.datetime.fromisoformat(rec["at"])
+    if rate(rec["history"]) >= cfg["min_play_rate"] and age <= dt.timedelta(days=cfg["trust_home_days"]):
+        return dict(rec["site"])
+    return None
+
+
 def run(root=ROOT, log=print, home=False):
     started = time.monotonic()
     now = dt.datetime.now(dt.timezone.utc)
@@ -107,6 +120,14 @@ def run(root=ROOT, log=print, home=False):
         rejected.update(failed)
         if played:
             book.setdefault(key, {})["history"] = (history(key) + [played])[-HISTORY:]
+        if home and site:
+            book[key].update(site=dict(site), at=now.isoformat(timespec="seconds"))
+        if not home and not site and played:
+            site = trusted_from_home(at_home.get(key), history(key), now, cfg)
+            if site:
+                rejected.pop(site["base"], None)
+                failed = {}
+                log(f"  ✓ {key} GitHub 连不上，采用家里的实测结果")
         if site and key in at_home and rate(at_home[key]["history"]) < cfg["min_play_rate"]:
             rejected[site["base"]] = f"在家里的网络播放成功率只有 {rate(at_home[key]['history']):.0%}"
             site, failed = None, {site["base"]: rejected[site["base"]]}
