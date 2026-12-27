@@ -16,7 +16,8 @@ EMOJI_RE = re.compile(r"[^\w\u4e00-\u9fff .·+-]")
 
 
 def clean_name(name):
-    name = EMOJI_RE.sub("", str(name or "")).strip(" -._·")
+    name = re.sub(r"^\s*\[[^\]]*\]", "", str(name or ""))  # 有的合集在名称前加 [延迟|来源]
+    name = EMOJI_RE.sub("", name).strip(" -._·")
     return re.sub(r"\s+", "", name)[:16]
 
 

@@ -23,6 +23,7 @@ class SiteError(Exception):
     pass
 
 
+MIN_ITEMS = 5  # 少于这么多部的分类不显示：点进去只有一两部，看着像坏了
 SLOW = 1.5  # 低于这个倍速要单独重测，确认是不是真的慢
 
 
@@ -249,7 +250,7 @@ def full_check(info, cfg, rng=None):
             return summary(info, [], searchable, results, tally)
         api, line = choose_line(info, tally, cfg["min_play_rate"])
         info = {**info, "api": api}
-        cats = [n for n, v in ex.map(lambda c: check_category(api, c), info["classes"]) if v]
+        cats = [n for n, v in ex.map(lambda c: check_category(api, c), info["classes"]) if len(v) >= MIN_ITEMS]
     if len(cats) < 4:
         raise SiteError("有内容的分类太少")
     return summary(info, cats, searchable, results, tally, line)

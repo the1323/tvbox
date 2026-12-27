@@ -9,7 +9,8 @@
     "jeffernn/joyflix@main/config.json",
     "moli-xia/MoonTV-app@main/config.json",
     "jiezi61/jz-tvbox@main/peter_tvbox_pro.json",
-    "qist/tvbox@master/0821.json"
+    "qist/tvbox@master/0821.json",
+    "25175/tvyuan@master/tvbox_full.json"
   ],
   "extra_apis": {},
   "blocked": ["www.lovedan.net", "ddmf.net", "hwedding.cn"],

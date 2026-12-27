@@ -188,3 +188,12 @@ def test_keeps_old_file_when_everything_fails(root):
     st["last_publish"] = "2020-01-01T00:00:00+00:00"
     (r / "state.json").write_text(json.dumps(st), encoding="utf-8")
     assert app.run(r, log=lambda *_: None) == 1  # 长期失败才报错
+
+
+def test_nearly_empty_category_is_hidden(root, monkeypatch):
+    real = site.check_category
+    monkeypatch.setattr(site, "check_category", lambda api, c: (c[1], real(api, c)[1][:1 if c[1] == CLASSES[1] else None]))
+    r = root(["good"])
+    app.run(r, log=lambda *_: None)
+    shown = json.loads((r / "tv.json").read_text(encoding="utf-8"))["sites"][0]["categories"]
+    assert CLASSES[1] not in shown and CLASSES[2] in shown

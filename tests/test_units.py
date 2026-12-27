@@ -35,6 +35,7 @@ def test_extract_json_and_text():
     assert extract(data) == {"https://hn.com/api.php/provide/vod": "红牛资源"}
     assert extract("红牛,https://hn.com/api.php/provide/vod/\n") == {"https://hn.com/api.php/provide/vod": ""}
     assert clean_name("【🎬】 iKun 资源 ") == "iKun资源"
+    assert clean_name("[114ms|我的] 索尼资源") == "索尼资源"
 
 
 def test_adult_filter():
