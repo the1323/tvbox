@@ -154,7 +154,7 @@ def test_switches_to_working_line(root):
 
 
 def test_line_is_rescued_when_most_films_fail(root):
-    r = root(["mixed"])  # 一半影片只有坏线路
+    r = root(["mixed"], samples=20)  # 一半影片只有坏线路；样本要够多，结果才不靠运气
     app.run(r, log=lambda *_: None)
     s = json.loads((r / "tv.json").read_text(encoding="utf-8"))["sites"]
     assert len(s) == 1 and s[0]["api"].endswith("/from/goodline")

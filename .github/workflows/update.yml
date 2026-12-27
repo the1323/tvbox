@@ -34,6 +34,7 @@ jobs:
           pip install -q -r requirements.txt pytest
           command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg)
       - name: 自测
+        if: github.event_name == 'push' # 定时更新不受自测影响
         run: python -m pytest -q
       - name: 检测并更新
         env:
