@@ -13,6 +13,7 @@ ADULT_RE = re.compile(
     r"激情|麻豆|探花|人妻|巨乳|番号|女优|女同|男同|重口|调教|丝袜|性感|性爱|妹子|美女|套图|sm|av|18\+|r18", re.I)
 # 正规影视站必备的分类；成人站凑不齐这些
 MAINSTREAM = (r"国产剧|内地剧|大陆剧|电视剧", r"科幻", r"恐怖", r"战争", r"喜剧", r"大陆综艺|综艺", r"韩剧|韩国剧", r"动漫")
+BROAD = {"电影", "剧集", "电视剧", "连续剧", "国剧", "外剧", "综艺", "动漫", "短剧", "少儿", "纪录片"}
 # 与 FongMi 影视的 Sniffer 规则一致：符合才会直接播放
 VIDEO_RE = re.compile(r"https?://[^\s]{12,}\.(?:m3u8|mp4|mkv|flv)")
 GENERIC_FLAGS = {"m3u8", "dplayer", "ckplayer", "videojs", "iframe", "ckm3u8", "player"}
@@ -20,6 +21,9 @@ GENERIC_FLAGS = {"m3u8", "dplayer", "ckplayer", "videojs", "iframe", "ckm3u8", "
 
 class SiteError(Exception):
     pass
+
+
+SLOW = 1.5  # 低于这个倍速要单独重测，确认是不是真的慢
 
 
 def is_direct(url):
@@ -45,6 +49,9 @@ def vods(data):
 
 
 def is_mainstream(names):
+    # 有些聚合站只有“电影 剧集 综艺 动漫”几个大类；必须一个成人分类都没有
+    if sum(n in BROAD for n in names) >= 4 and not any(ADULT_RE.search(n) for n in names):
+        return True
     text = " ".join(names)
     return sum(bool(re.search(p, text)) for p in MAINSTREAM) >= 6
 
@@ -70,27 +77,19 @@ def inspect(api, tries=2):
         if not latest:
             raise SiteError("没有内容")
         flags = {f for v in latest for f, u in lines(v) if is_direct(u[0])}
+        if not flags:
+            raise SiteError("没有可直接播放的线路")
         chosen = api
-        if not playable_first(latest):
-            chosen = None
-            for f in sorted(flags):
-                for variant in (f"{api}/from/{f}", f"{api}/?from={f}"):
-                    try:
-                        items = vods(fetch_json(variant, {"ac": "detail", "pg": 1})[0])
-                        if playable_first(items):
-                            chosen, latest = variant, items
-                            break
-                    except FetchError:
-                        continue
-                if chosen:
-                    break
+        if not playable_first(latest) and len(flags) == 1:
+            chosen, found = line_api(api, next(iter(flags)))
             if not chosen:
                 raise SiteError("默认线路是网页，不能直接播放")
-            flags = {f}
+            latest = found
         flag = next(iter(flags)).lower() if len(flags) == 1 else ""
         key = flag if re.fullmatch(r"\w{3,20}", flag) and flag not in GENERIC_FLAGS else \
             re.sub(r"\W", "_", urlsplit(api).hostname)
         return {"api": chosen, "base": api, "key": key, "classes": classes, "latest": latest,
+                "first_line": lines(latest[0])[0][0] if lines(latest[0]) else "",
                 "pages": max(10, int(first.get("pagecount") or 10)),
                 "latency": round(time.monotonic() - start, 2)}
     except FetchError as e:
@@ -130,7 +129,7 @@ def check_detail(api, items):
     for v in items:
         vid = str(v.get("vod_id"))
         got = vods(fetch_json(api, {"ac": "detail", "ids": vid})[0])
-        if not got or str(got[0].get("vod_id")) != vid or not playable_first(got):
+        if not got or str(got[0].get("vod_id")) != vid or not direct_lines(got[0]):
             raise SiteError("影片详情打不开")
 
 
@@ -163,19 +162,39 @@ def sample(pools, n, rng):
     return picked
 
 
-def try_play(vod, rng, min_speed):
-    """返回 (片名, 速度, 广告次数, 失败原因)。"""
-    ls = lines(vod)
-    name = str(vod.get("vod_name"))[:20]
-    if not ls or not is_direct(ls[0][1][0]):
-        return name, None, 0, "没有可直接播放的线路"
-    try:
-        speed, ads = play(rng.choice(ls[0][1]))
-    except PlayError as e:
-        return name, None, 0, str(e)
-    if speed < min_speed:
-        return name, None, 0, "下载太慢，会卡顿"
-    return name, speed, ads, ""
+def direct_lines(vod):
+    return [(f, urls) for f, urls in lines(vod) if is_direct(urls[0])]
+
+
+def try_play(vod, rng, tally=None):
+    """每条线路各抽一集播放。返回 {线路名: (速度或 None, 广告次数, 失败原因)}。
+
+    tally 记录各线路的 [成功, 抽样]；连续测 4 部全失败的线路视为已坏，不再浪费时间。
+    """
+    tally = {} if tally is None else tally
+    out = {}
+    for flag, urls in direct_lines(vod):
+        n = tally.setdefault(flag, [0, 0])
+        if len(tally) > 1 and n[1] >= 4 and not n[0]:
+            out[flag] = (None, 0, "线路已坏")
+            continue
+        try:
+            speed, ads = play(rng.choice(urls))
+            out[flag] = (speed, ads, "")
+        except PlayError as e:
+            out[flag] = (None, 0, str(e))
+        n[0] += out[flag][0] is not None
+        n[1] += 1
+    return out or {"": (None, 0, "没有可直接播放的线路")}
+
+
+def is_slow(result):
+    return any(s is not None and s < SLOW for s, _, _ in result.values())
+
+
+def playable(result):
+    """有一条线路能播就算能播：客户端里可以换线路。"""
+    return any(s is not None for s, _, _ in result.values())
 
 
 def full_check(info, cfg, rng=None):
@@ -183,12 +202,18 @@ def full_check(info, cfg, rng=None):
     rng = rng or random.Random()
     api, latest, total = info["api"], info["latest"], cfg["samples"]
     allowed = total * (1 - cfg["min_run_rate"])
+    tally = {}
 
     def watch(v):
-        return try_play(v, rng, cfg["min_speed"])
+        return try_play(v, rng, tally)
+
+    def watch_all(vods_):
+        """并发抽样；电视一次只放一部，所以测出慢的要单独重测，速度才准。"""
+        out = list(ex.map(watch, vods_))
+        return [watch(v) if is_slow(r) else r for v, r in zip(vods_, out)]
 
     def failed(results):
-        return sum(s is None for _, s, _, _ in results)
+        return sum(not playable(r) for r in results)
 
     def page(pg):
         try:
@@ -198,9 +223,9 @@ def full_check(info, cfg, rng=None):
 
     with ThreadPoolExecutor(3) as ex:
         # 先试三部，全都播不了（通常是屏蔽地区）就不再浪费时间
-        results = list(ex.map(watch, sample([latest], 3, rng)))
+        results = watch_all(sample([latest], 3, rng))
         if failed(results) == len(results):
-            return summary(info, [], False, results)
+            return summary(info, [], False, results, tally)
         try:
             check_detail(api, latest[:2])
             searchable, hits = check_search(api, cfg["search_keywords"])
@@ -212,21 +237,60 @@ def full_check(info, cfg, rng=None):
         todo = sample([hits], 3, rng)
         todo += sample(pages, total - len(results) - len(todo), rng)
         while todo and failed(results) <= allowed:
-            results += ex.map(watch, todo[:3])
+            results += watch_all(todo[:3])
             todo = todo[3:]
         if failed(results) > allowed:
-            return summary(info, [], searchable, results)
+            good = [f for f, (ok, n) in tally.items() if n >= 3 and ok >= cfg["min_play_rate"] * n]
+            if len(tally) > 1 and good:  # 坏线路太多但有好线路：只取好线路，从头再测一遍
+                for f in sorted(good, key=lambda f: -tally[f][1]):
+                    variant, items = line_api(info["base"], f)
+                    if variant:
+                        return full_check({**info, "api": variant, "latest": items, "first_line": f}, cfg, rng)
+            return summary(info, [], searchable, results, tally)
+        api, line = choose_line(info, tally, cfg["min_play_rate"])
+        info = {**info, "api": api}
         cats = [n for n, v in ex.map(lambda c: check_category(api, c), info["classes"]) if v]
-    if len(cats) < 5:
+    if len(cats) < 4:
         raise SiteError("有内容的分类太少")
-    return summary(info, cats, searchable, results)
+    return summary(info, cats, searchable, results, tally, line)
 
 
-def summary(info, categories, searchable, results):
-    speeds = sorted(s for _, s, _, _ in results if s)
-    return {**{k: info[k] for k in ("api", "base", "key", "latency")},
+def line_api(api, flag):
+    """只返回某一条线路的接口变体，让它成为默认线路。返回 (地址或 None, 影片)。"""
+    for variant in (f"{api}/from/{flag}", f"{api}/?from={flag}"):
+        try:
+            items = vods(fetch_json(variant, {"ac": "detail", "pg": 1})[0])
+        except FetchError:
+            continue
+        if playable_first(items) and all(lines(v)[0][0] == flag for v in items if lines(v)):
+            return variant, items
+    return None, []
+
+
+def choose_line(info, tally, minimum):
+    """默认线路能播就保留全部线路；默认线路不行，就换成最稳的那条。"""
+    if len(tally) < 2:
+        return info["api"], None
+    first = info["first_line"]
+    if first in tally and tally[first][0] >= minimum * tally[first][1]:
+        return info["api"], None
+    ranked = sorted((f for f, (ok, n) in tally.items() if n >= 5 and ok >= minimum * n),
+                    key=lambda f: tally[f][0] / tally[f][1], reverse=True)
+    for f in ranked:
+        api, _ = line_api(info["base"], f)
+        if api:
+            return api, f
+    raise SiteError("默认线路放不了，也没有稳定的备用线路")
+
+
+def summary(info, categories, searchable, results, tally, line=None):
+    good = [r for r in results if playable(r)]
+    best = [max((x for x in r.values() if x[0] is not None), key=lambda x: x[0]) for r in good]
+    speeds = sorted(s for s, _, _ in best)
+    played, tested = tally[line] if line else (len(good), len(results))
+    return {**{k: info[k] for k in ("base", "key", "latency")}, "api": info["api"],
             "categories": list(dict.fromkeys(categories)), "searchable": searchable,
-            "tested": len(results), "played": len(speeds),
+            "tested": tested, "played": played, "lines": tally,
             "speed": round(speeds[len(speeds) // 2], 1) if speeds else 0,
-            "ads": round(sum(a for _, s, a, _ in results if s) / len(speeds), 1) if speeds else 0,
-            "failures": [e for _, s, _, e in results if not s]}
+            "ads": round(sum(a for _, a, _ in best) / len(best), 1) if best else 0,
+            "failures": [next(iter(r.values()))[2] for r in results if not playable(r)]}

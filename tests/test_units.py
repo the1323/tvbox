@@ -77,12 +77,16 @@ def test_decrypt_and_container():
     with pytest.raises(PlayError):
         decrypt(data, {"method": "SAMPLE-AES", "iv": None}, 7, k)
     with pytest.raises(PlayError):
-        container(b"\xff\xd8\xff\xe0" + b"\0" * 300)  # 伪装成 jpg 的片段
+        container(b"\xff\xd8\xff\xe0" + b"\0" * 3000)  # 真的是图片
+    ts = (b"\x47" + b"\0" * 187) * 8
+    assert container(ts) == container(b"\x89PNG" + b"\0" * 177 + ts) == "mpegts"
+    with pytest.raises(PlayError):
+        container(b"\0" * 200 + ts)  # 图片头太长，播放器认不出
 
 
 def site(key, **kw):
     return {"key": key, "name": key, "api": "https://a.com/" + key, "categories": ["国产剧"], "searchable": True,
-            "played": 12, "tested": 12, "speed": 5, "latency": 1, "ads": 0, **kw}
+            "played": 12, "tested": 12, "speed": 5, "latency": 1, "ads": 0, "lines": {}, **kw}
 
 
 def test_rank_and_build():

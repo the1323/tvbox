@@ -107,8 +107,11 @@ def decrypt(data, key, seq, key_bytes):
 
 
 def container(data):
-    """识别真实封装格式；用图片头伪装的片段很多电视播不了，直接判失败。"""
-    if len(data) > 188 and data[0] == 0x47 and data[188] == 0x47:
+    """识别真实封装格式，规则与安卓播放器 ExoPlayer 的 TsExtractor.sniff 一致：
+
+    前 188 字节内能找到连续 5 个 TS 包就能播，所以带一小段图片头伪装的片段也没问题。
+    """
+    if len(data) >= 188 * 6 and any(all(data[i + 188 * k] == 0x47 for k in range(5)) for i in range(188)):
         return "mpegts"
     if data[4:8] in (b"ftyp", b"styp", b"moof", b"sidx", b"moov"):
         return "mov"

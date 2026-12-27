@@ -60,6 +60,7 @@ def run(root=ROOT, log=print, home=False):
 
     # GitHub 服务器能播的源，家里不一定能播（有的屏蔽家庭网络）。家里实测过的结果单独保存
     at_home = state.setdefault("home", {})
+    state.setdefault("sources", {})  # 接口地址 -> 属于哪一家
     book = at_home if home else state["sites"]
 
     log("1/4 收集候选源")
@@ -76,7 +77,16 @@ def run(root=ROOT, log=print, home=False):
     log(f"  用时 {time.monotonic() - started:.0f} 秒")
     log(f"2/4 初筛 {len(apis)} 个接口")
     rejected, dropped, groups = {}, 0, defaultdict(list)
-    for api, info, err in pmap(lambda a: inspect(a, 2 if a in state["candidates"] else 1), apis, 64):
+    screened = pmap(lambda a: inspect(a, 2 if a in state["candidates"] else 1), apis, 64)
+    # 正在使用的源不能因为一次超时就消失，单独再试一次
+    keep = {s["key"] for s in read_json(root / "tv.json", {}).get("sites", [])} - \
+        {info["key"] for _, info, _ in screened if info}
+    again = [a for a in apis if state["sources"].get(a) in keep]
+    if again:
+        log(f"  重试 {len(again)} 个正在使用的接口")
+        time.sleep(cfg["retry_wait"])
+        screened = [r for r in screened if r[0] not in again] + pmap(inspect, again, 4)
+    for api, info, err in screened:
         if err:
             dropped += 1
         else:
@@ -122,6 +132,7 @@ def run(root=ROOT, log=print, home=False):
         state["last_publish"] = now.isoformat(timespec="seconds")
     # 只记住正规影视站，避免候选列表无限膨胀
     alive = {i["base"] for g in groups.values() for i in g}
+    state["sources"].update({i["base"]: k for k, g in groups.items() for i in g})
     state["candidates"] = {a: known[a] for a in sorted(alive | (set(state["candidates"]) & set(apis)))}
     write_json(root / "state.json", state)
     (root / "REPORT.md").write_text(report(good, rejected, dropped, f"{now:%Y-%m-%d %H:%M}", ok), encoding="utf-8", newline="\n")

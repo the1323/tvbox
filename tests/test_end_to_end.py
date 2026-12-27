@@ -37,6 +37,11 @@ def server(tmp_path_factory):
             host = f"http://{self.headers['Host']}"
             name = u.path.split("/")[1]
             mode = MODE.get(name, "ok")
+            if isinstance(mode, int):  # 前几次请求失败，之后恢复
+                MODE[name] = mode - 1 if mode > 1 else "ok"
+                return self.send(404, b"")
+            if "missing" in u.path:
+                return self.send(404, b"")
             if "hls" in u.path:
                 if mode == "geo":
                     return self.send(403, b"<p>The region has been denied.</p>")
@@ -51,8 +56,22 @@ def server(tmp_path_factory):
                 base = int(q.get("t", 0)) * 1000 + int(q.get("pg", 0)) * 10
                 ids = [q["ids"]] if "ids" in q else [base + i for i in range(5)]
                 url = f"1${host}/{name}/hls/somelongpath/index.m3u8"
-                items = [{"vod_id": i, "vod_name": q.get("wd", "片") + str(i), "vod_play_from": name + "m3u8",
+                flags = name + "m3u8"
+                if name == "multi":  # 默认线路坏了，第二条能播
+                    flag = u.path.partition("/from/")[2]
+                    bad = f"1${host}/{name}/missing/somelongpath/index.m3u8"
+                    flags, url = ("goodline", url) if flag == "goodline" else ("badline$$$goodline", bad + "$$$" + url)
+                items = [{"vod_id": i, "vod_name": q.get("wd", "片") + str(i), "vod_play_from": flags,
                           "vod_play_url": url} for i in ids]
+            if name == "mixed" and "/from/" not in u.path:
+                bad = f"1${host}/{name}/missing/somelongpath/index.m3u8"
+                for v in items:
+                    odd = int(v["vod_id"]) % 2
+                    v["vod_play_from"] = "badline" if odd else "badline$$$goodline"
+                    v["vod_play_url"] = bad if odd else bad + "$$$" + v["vod_play_url"]
+            elif name == "mixed":
+                for v in items:
+                    v["vod_play_from"] = "goodline"
             classes = [{"type_id": i + 1, "type_name": n} for i, n in enumerate(CLASSES)]
             self.send(200, json.dumps({"class": classes, "list": items}).encode())
 
@@ -75,7 +94,7 @@ def root(server, tmp_path, monkeypatch):
         apis = {f"{server}/{n}/api.php/provide/vod": n for n in names}
         (tmp_path / "config.json").write_text(json.dumps({
             "upstreams": [], "extra_apis": apis, "blocked": [], "names": {}, "search_keywords": ["庆余年", "仙逆"],
-            "samples": 6, "min_play_rate": 0.9, "min_run_rate": 0.75, "min_speed": 1.5, "min_sites": 1, "max_sites": 20,
+            "samples": 6, "retry_wait": 0, "min_play_rate": 0.9, "min_run_rate": 0.75, "min_sites": 1, "max_sites": 20,
             "alert_after_days": 3, **cfg}), encoding="utf-8")
         return tmp_path
     return setup
@@ -101,6 +120,29 @@ def test_home_result_vetoes_source(root):
     sites = json.loads((r / "tv.json").read_text(encoding="utf-8"))["sites"]
     assert [s["key"] for s in sites] == ["goodm3u8"]
     assert "在家里的网络" in (r / "REPORT.md").read_text(encoding="utf-8")
+
+
+def test_published_source_gets_a_second_chance(root):
+    r = root(["good", "flaky"])
+    app.run(r, log=lambda *_: None)
+    MODE.update(flaky=1)  # 初筛时接口恰好出错一次
+    app.run(r, log=lambda *_: None)
+    sites = json.loads((r / "tv.json").read_text(encoding="utf-8"))["sites"]
+    assert {s["key"] for s in sites} == {"goodm3u8", "flakym3u8"}
+
+
+def test_switches_to_working_line(root):
+    r = root(["multi"])
+    app.run(r, log=lambda *_: None)
+    s = json.loads((r / "tv.json").read_text(encoding="utf-8"))["sites"]
+    assert len(s) == 1 and s[0]["api"].endswith("/from/goodline")
+
+
+def test_line_is_rescued_when_most_films_fail(root):
+    r = root(["mixed"])  # 一半影片只有坏线路
+    app.run(r, log=lambda *_: None)
+    s = json.loads((r / "tv.json").read_text(encoding="utf-8"))["sites"]
+    assert len(s) == 1 and s[0]["api"].endswith("/from/goodline")
 
 
 def test_keeps_old_file_when_everything_fails(root):

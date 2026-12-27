@@ -11,11 +11,11 @@ def rate(history):
 
 
 def rank(sites, state):
-    """能搜索的在前；家里实测过的在前；再比长期播放成功率（按 5% 分档）、广告多少、速度。"""
+    """能搜索的在前；跟不上播放速度的垫底；家里实测过的在前；再比长期播放成功率（按 5% 分档）、广告多少、速度。"""
     def score(s):
         home = state.get("home", {})
         r = rate(state["sites"].get(s["key"], {}).get("history", [])) or s["played"] / s["tested"]
-        return (not s["searchable"], s["key"] not in home, -round(r * 20), s["ads"] >= 0.5, -min(s["speed"], 20), s["latency"], s["key"])
+        return (not s["searchable"], s["speed"] < 1, s["key"] not in home, -round(r * 20), s["ads"] >= 0.5, -min(s["speed"], 20), s["latency"], s["key"])
     return sorted(sites, key=score)
 
 
@@ -48,13 +48,17 @@ def read_json(path, default):
         return default
 
 
+def show_lines(site):
+    return "，".join(f"{f} {ok}/{n}" for f, (ok, n) in site["lines"].items()).replace("|", "/")
+
+
 def report(sites, rejected, dropped, when, published):
     out = ["# 检测报告", "", f"检测时间：{when}（UTC）", ""]
     if not published:
         out += ["> 本次可用源异常偏少，已保留上一次的源文件。", ""]
-    out += [f"## 可用源（{len(sites)}）", "", "| 名称 | 搜索 | 抽样播放 | 下载速度 | 平均每集插播广告 | 分类数 | 接口 |",
-            "|---|---|---|---|---|---|---|"]
-    out += [f"| {s['name']} | {'能' if s['searchable'] else '不能'} | {s['played']}/{s['tested']} | {s['speed']} 倍速 | "
+    out += [f"## 可用源（{len(sites)}）", "", "| 名称 | 搜索 | 抽样播放 | 各线路成功/抽样 | 下载速度 | 平均每集插播广告 | 分类数 | 接口 |",
+            "|---|---|---|---|---|---|---|---|"]
+    out += [f"| {s['name']} | {'能' if s['searchable'] else '不能'} | {s['played']}/{s['tested']} | {show_lines(s)} | {s['speed']} 倍速 | "
             f"{s['ads'] or '无'} | {len(s['categories'])} | `{s['api']}` |"
             for s in sites]
     out += ["", f"## 接口正常但没有入选（{len(rejected)}）", "",
