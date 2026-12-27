@@ -25,7 +25,8 @@ https://cdn.jsdelivr.net/gh/the1323/tvbox@main/tv.json
 2. 默认线路是能直接播放的视频，不需要解析，也不需要第三方 jar 插件。
 3. 影片详情能打开；搜索按 FongMi 和 TVBoxOS 两种请求方式测试。
 4. 从新片、老片、热门片里抽 20 部，下载片段并解码，必须同时有画面和声音，速度不低于播放速度的 1.5 倍。
-5. 最近多次检测的累计成功率不低于 90%。
+5. 在家里网络实测过播不了的源，即使 GitHub 服务器能播也不收录。
+6. 最近多次检测的累计成功率不低于 90%。
 
 可用源突然大量减少时（多半是检测机器断网），会保留上一次的文件。连续 3 天无法更新，GitHub 才会发邮件提醒。
 
@@ -37,6 +38,8 @@ https://cdn.jsdelivr.net/gh/the1323/tvbox@main/tv.json
 pip install -r requirements.txt
 python -m updater
 ```
+
+在看电视的那个网络里运行时加上 `--home`，结果会用来否决家里播不了的源。
 
 定时运行（crontab）：`17 */6 * * * cd /path/to/tvbox && python3 -m updater`
 

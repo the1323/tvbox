@@ -92,6 +92,17 @@ def test_full_run(root):
     assert "屏蔽了本地区" in text and "另有 1 个" in text
 
 
+def test_home_result_vetoes_source(root):
+    r = root(["good", "blocked"])
+    MODE.update(blocked="geo")
+    app.run(r, log=lambda *_: None, home=True)  # 家里：blocked 播不了
+    MODE.clear()
+    app.run(r, log=lambda *_: None)  # GitHub：两个都能播
+    sites = json.loads((r / "tv.json").read_text(encoding="utf-8"))["sites"]
+    assert [s["key"] for s in sites] == ["goodm3u8"]
+    assert "在家里的网络" in (r / "REPORT.md").read_text(encoding="utf-8")
+
+
 def test_keeps_old_file_when_everything_fails(root):
     r = root(["good", "good2"])
     assert app.run(r, log=lambda *_: None) == 0

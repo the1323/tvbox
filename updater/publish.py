@@ -11,10 +11,11 @@ def rate(history):
 
 
 def rank(sites, state):
-    """能搜索的在前；再比长期播放成功率（按 5% 分档）、广告多少、速度。"""
+    """能搜索的在前；家里实测过的在前；再比长期播放成功率（按 5% 分档）、广告多少、速度。"""
     def score(s):
+        home = state.get("home", {})
         r = rate(state["sites"].get(s["key"], {}).get("history", [])) or s["played"] / s["tested"]
-        return (not s["searchable"], -round(r * 20), s["ads"] >= 0.5, -min(s["speed"], 20), s["latency"], s["key"])
+        return (not s["searchable"], s["key"] not in home, -round(r * 20), s["ads"] >= 0.5, -min(s["speed"], 20), s["latency"], s["key"])
     return sorted(sites, key=score)
 
 

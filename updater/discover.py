@@ -80,14 +80,15 @@ def _read_repo_file(spec):
     raise err
 
 
-def search_github(token, limit=40):
+def search_github(token, log=print, limit=40):
     """返回搜索到的文件。没有 token 或被限流时返回空，不影响主流程。"""
     files = {}
     for q in SEARCHES:
         try:
             data, _ = fetch_json("https://api.github.com/search/code", {"q": q, "per_page": limit}, tries=1,
                                  headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"})
-        except FetchError:
+        except FetchError as e:
+            log(f"  GitHub 搜索失败：{e}")
             continue
         for i in data.get("items") or []:
             if not ADULT_FILE_RE.search(i["path"]):
@@ -109,7 +110,7 @@ def discover_new(log=print):
         except FetchError:
             return spec, {}
 
-    files = search_github(token)
+    files = search_github(token, log)
     with ThreadPoolExecutor(8) as ex:
         for repo, found in ex.map(one, files):
             for api, name in found.items():

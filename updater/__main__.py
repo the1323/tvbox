@@ -44,18 +44,23 @@ def check_group(group, cfg, history):
         if not good:
             why = Counter(r["failures"]).most_common(2)
             total = f"，累计 {rate(history + [played]):.0%}" if history else ""
+            why = why or [("以前常失败", 1)]
             failed[info["base"]] = f"抽样播放成功 {r['played']}/{r['tested']}{total}（" + "，".join(w for w, _ in why) + "）"
         return (r if good else None), failed, played
     return None, failed, None
 
 
-def run(root=ROOT, log=print):
+def run(root=ROOT, log=print, home=False):
     started = time.monotonic()
     now = dt.datetime.now(dt.timezone.utc)
     cfg = read_json(root / "config.json", None)
     if not cfg:
         raise SystemExit("config.json 缺失或格式错误")
     state = read_json(root / "state.json", {"candidates": {}, "sites": {}, "last_publish": None})
+
+    # GitHub 服务器能播的源，家里不一定能播（有的屏蔽家庭网络）。家里实测过的结果单独保存
+    at_home = state.setdefault("home", {})
+    book = at_home if home else state["sites"]
 
     log("1/4 收集候选源")
     found = {**discover_new(log), **discover(cfg["upstreams"], log)}
@@ -81,7 +86,7 @@ def run(root=ROOT, log=print):
     good = []
 
     def history(key):
-        return state["sites"].get(key, {}).get("history", [])
+        return book.get(key, {}).get("history", [])
 
     for key, res, err in pmap(
             lambda k: check_group(sorted(groups[k], key=lambda i: i["latency"]), cfg, history(k)), list(groups), 24):
@@ -91,7 +96,10 @@ def run(root=ROOT, log=print):
         site, failed, played = res
         rejected.update(failed)
         if played:
-            state["sites"].setdefault(key, {})["history"] = (history(key) + [played])[-HISTORY:]
+            book.setdefault(key, {})["history"] = (history(key) + [played])[-HISTORY:]
+        if site and key in at_home and rate(at_home[key]["history"]) < cfg["min_play_rate"]:
+            rejected[site["base"]] = f"在家里的网络播放成功率只有 {rate(at_home[key]['history']):.0%}"
+            site, failed = None, {site["base"]: rejected[site["base"]]}
         if site:
             site["name"] = cfg["names"].get(key) or known.get(site["base"]) or \
                 next((known[i["base"]] for i in groups[key] if known.get(i["base"])), "") or key
@@ -127,12 +135,14 @@ def run(root=ROOT, log=print):
 
 
 def main():
-    argparse.ArgumentParser(prog="updater", description="检测 TVBox 点播源并生成 tv.json").parse_args()
+    ap = argparse.ArgumentParser(prog="updater", description="检测 TVBox 点播源并生成 tv.json")
+    ap.add_argument("--home", action="store_true", help="在看电视的那个网络里运行时加上，结果用来否决家里播不了的源")
+    args = ap.parse_args()
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
     if not shutil.which("ffmpeg"):
         raise SystemExit("需要先安装 ffmpeg")
-    sys.exit(run())
+    sys.exit(run(home=args.home))
 
 
 if __name__ == "__main__":
