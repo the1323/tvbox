@@ -1,0 +1,31 @@
+{
+  "upstreams": [
+    "smallmain/moontv-aggr-config@main/full.json",
+    "hafrey1/LunaTV-config@main/LunaTV-config.json",
+    "qianqikun/LunaTV-config@main/LunaTV-config.json",
+    "cluntop/tvbox@main/js/cj.json",
+    "franksun1211/TVBOX@main/cj.json",
+    "wliqi495-create/jaychou123@main/cj_2.json",
+    "jeffernn/joyflix@main/config.json",
+    "moli-xia/MoonTV-app@main/config.json",
+    "jiezi61/jz-tvbox@main/peter_tvbox_pro.json",
+    "qist/tvbox@master/0821.json"
+  ],
+  "extra_apis": {},
+  "blocked": ["lovedan.net"],
+  "names": {
+    "hnm3u8": "红牛资源", "jinyingm3u8": "金鹰资源", "modum3u8": "魔都资源", "rym3u8": "如意资源",
+    "ffm3u8": "非凡资源", "lzm3u8": "量子资源", "bfzym3u8": "暴风资源", "1080zyk": "优质资源",
+    "iva": "HK资源", "xiguam3u8": "西瓜资源", "dym3u8": "第一资源", "wsym3u8": "无水印资源",
+    "wjwsym3u8": "无尽无水印", "mtm3u8": "茅台资源", "jjm3u8": "JJ资源", "jlm3u8": "巨量资源",
+    "changzhangm3u8": "厂长资源", "mjzy": "母鸡资源", "ikm3u8": "iKun资源", "360zy": "360资源"
+  },
+  "search_keywords": ["庆余年", "甄嬛传", "流浪地球", "仙逆"],
+  "samples": 20,
+  "min_play_rate": 0.9,
+  "min_run_rate": 0.75,
+  "min_speed": 1.5,
+  "min_sites": 4,
+  "max_sites": 20,
+  "alert_after_days": 3
+}
