@@ -25,6 +25,8 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: main # 排队等待后也要用最新的内容
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
@@ -40,23 +42,30 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python -m updater
+      - name: 准备发布（坏文件不上线）
+        id: prepare
+        if: ${{ !cancelled() }}
+        run: |
+          python -c "import json; s = json.load(open('tv.json', encoding='utf-8'))['sites']; assert s and all(x['api'] for x in s)"
+          mkdir -p site && cp tv.json site/tv.json && cp tv.json site/index.html
       - name: 保存结果
         if: ${{ !cancelled() }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add tv.json state.json REPORT.md
-          git diff --cached --quiet && exit 0
-          git commit -qm "更新点播源"
-          git pull -q --rebase && git push -q
-      - name: 准备发布
-        if: ${{ !cancelled() }}
-        run: mkdir -p site && cp tv.json site/tv.json && cp tv.json site/index.html
+          for i in 1 2 3; do
+            git fetch -q origin main && git reset -q origin/main # 只换基准，保留刚生成的文件，不会产生合并冲突
+            git add tv.json state.json REPORT.md
+            git diff --cached --quiet && exit 0
+            git commit -qm "更新点播源" && git push -q origin HEAD:main && exit 0
+            sleep 5
+          done
+          exit 1
       - uses: actions/upload-pages-artifact@v5
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
         with:
           path: site
       - name: 发布到固定地址
         id: deploy
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
         uses: actions/deploy-pages@v5
