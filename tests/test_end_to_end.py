@@ -122,19 +122,36 @@ def test_home_result_vetoes_source(root):
     assert "在家里的网络" in (r / "REPORT.md").read_text(encoding="utf-8")
 
 
+def keys_after_run(r, **kw):
+    app.run(r, log=lambda *_: None, **kw)
+    return {s["key"] for s in json.loads((r / "tv.json").read_text(encoding="utf-8"))["sites"]}
+
+
 def test_home_result_keeps_source_github_cannot_reach(root):
     r = root(["good", "homeonly"])
-    app.run(r, log=lambda *_: None, home=True)
-    MODE.update(homeonly="geo")  # GitHub 从来播不了
-    app.run(r, log=lambda *_: None)
-    keys = [s["key"] for s in json.loads((r / "tv.json").read_text(encoding="utf-8"))["sites"]]
-    assert "homeonlym3u8" in keys
+    both = keys_after_run(r, home=True)
+    MODE.update(homeonly="geo")  # GitHub 从来播不了：一直以家里为准
+    for _ in range(3):
+        assert keys_after_run(r) == both
+
+
+def test_one_failure_is_tolerated_two_are_not(root):
+    r = root(["good", "shaky"])
+    both = keys_after_run(r, home=True)
+    assert keys_after_run(r) == both
+    MODE.update(shaky="geo")
+    assert keys_after_run(r) == both  # 第一次失败：保留
+    assert keys_after_run(r) == {"goodm3u8"}  # 连续两次：移除
     MODE.clear()
-    app.run(r, log=lambda *_: None)  # GitHub 成功过一次之后
-    MODE.update(homeonly="geo")  # 再失败就说明真的坏了
-    app.run(r, log=lambda *_: None)
-    keys = [s["key"] for s in json.loads((r / "tv.json").read_text(encoding="utf-8"))["sites"]]
-    assert keys == ["goodm3u8"]
+    assert keys_after_run(r) == both  # 恢复后立刻回来
+
+
+def test_dead_api_is_removed(root):
+    r = root(["good", "gone"])
+    both = keys_after_run(r, home=True)
+    MODE.update(gone="dead")
+    assert keys_after_run(r) == both
+    assert keys_after_run(r) == {"goodm3u8"}
 
 
 def test_published_source_gets_a_second_chance(root):

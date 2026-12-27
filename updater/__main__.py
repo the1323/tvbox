@@ -26,11 +26,13 @@ def pmap(fn, items, workers):
         return list(ex.map(safe, items))
 
 
-def check_group(group, cfg, history):
+def check_group(group, cfg, history, proven=False):
     """同一家资源的多个域名：接口有问题才换下一个；视频播不了说明片库服务器不行，换域名没用。
 
     返回 (结果或 None, {被排除的接口: 原因}, [播放成功数, 抽样数] 或 None)
     """
+    if proven:  # 家里实测稳定的源，这里有一半能播就说明它还活着
+        cfg = {**cfg, "min_run_rate": 0.5}
     failed = {}
     for info in group[:3]:
         try:
@@ -38,9 +40,9 @@ def check_group(group, cfg, history):
         except SiteError as e:
             failed[info["base"]] = str(e)
             continue
-        # 单次抽样有运气成分，用最近多次的累计成功率决定去留，避免来回增删
+        # 单次抽样有运气成分，用最近多次的累计成功率决定去留，避免来回增删；家里实测稳定的不受此限
         played = [r["played"], r["tested"]]
-        good = rate([played]) >= cfg["min_run_rate"] and rate(history + [played]) >= cfg["min_play_rate"]
+        good = rate([played]) >= cfg["min_run_rate"] and (proven or rate(history + [played]) >= cfg["min_play_rate"])
         if not good:
             why = Counter(r["failures"]).most_common(2)
             total = f"，累计 {rate(history + [played]):.0%}" if history else ""
@@ -50,15 +52,19 @@ def check_group(group, cfg, history):
     return None, failed, None
 
 
-def trusted_from_home(rec, github_history, now, cfg):
-    """家里实测稳定、而 GitHub 服务器从来没连通过的源：以家里为准。
+def from_home(key, state, reachable, now, cfg):
+    """这次在 GitHub 上没通过，但家里实测稳定的源，是否仍然保留。
 
-    GitHub 曾经能播、现在不能播的，说明源真的坏了，不适用。
+    偶尔一次不通过多半是临时故障，连续两次才移除，避免源来回跳。
+    接口正常、但 GitHub 从来没连通过视频服务器的，说明是 GitHub 那边的限制，以家里为准。
     """
-    if not rec or "site" not in rec or any(ok for ok, _ in github_history):
+    rec = state["home"].get(key, {})
+    if "site" not in rec or rate(rec["history"]) < cfg["min_play_rate"]:
         return None
-    age = now - dt.datetime.fromisoformat(rec["at"])
-    if rate(rec["history"]) >= cfg["min_play_rate"] and age <= dt.timedelta(days=cfg["trust_home_days"]):
+    if now - dt.datetime.fromisoformat(rec["at"]) > dt.timedelta(days=cfg["trust_home_days"]):
+        return None
+    never = not any(ok for ok, _ in state["sites"].get(key, {}).get("history", []))
+    if state["misses"].get(key, 0) < 2 or (reachable and never):
         return dict(rec["site"])
     return None
 
@@ -73,6 +79,7 @@ def run(root=ROOT, log=print, home=False):
 
     # GitHub 服务器能播的源，家里不一定能播（有的屏蔽家庭网络）。家里实测过的结果单独保存
     at_home = state.setdefault("home", {})
+    state.setdefault("misses", {})  # 家里能播的源在 GitHub 上连续没通过的次数
     state.setdefault("sources", {})  # 接口地址 -> 属于哪一家
     book = at_home if home else state["sites"]
 
@@ -111,8 +118,11 @@ def run(root=ROOT, log=print, home=False):
     def history(key):
         return book.get(key, {}).get("history", [])
 
+    def proven(key):
+        return not home and key in at_home and rate(at_home[key]["history"]) >= cfg["min_play_rate"]
+
     for key, res, err in pmap(
-            lambda k: check_group(sorted(groups[k], key=lambda i: i["latency"]), cfg, history(k)), list(groups), 24):
+            lambda k: check_group(sorted(groups[k], key=lambda i: i["latency"]), cfg, history(k), proven(k)), list(groups), 24):
         if err:
             rejected[groups[key][0]["base"]] = err
             continue
@@ -120,14 +130,6 @@ def run(root=ROOT, log=print, home=False):
         rejected.update(failed)
         if played:
             book.setdefault(key, {})["history"] = (history(key) + [played])[-HISTORY:]
-        if home and site:
-            book[key].update(site=dict(site), at=now.isoformat(timespec="seconds"))
-        if not home and not site and played:
-            site = trusted_from_home(at_home.get(key), history(key), now, cfg)
-            if site:
-                rejected.pop(site["base"], None)
-                failed = {}
-                log(f"  ✓ {key} GitHub 连不上，采用家里的实测结果")
         if site and key in at_home and rate(at_home[key]["history"]) < cfg["min_play_rate"]:
             rejected[site["base"]] = f"在家里的网络播放成功率只有 {rate(at_home[key]['history']):.0%}"
             site, failed = None, {site["base"]: rejected[site["base"]]}
@@ -136,8 +138,19 @@ def run(root=ROOT, log=print, home=False):
                 next((known[i["base"]] for i in groups[key] if known.get(i["base"])), "") or key
             site["name"] += "" if site["searchable"] else "(仅浏览)"
             good.append(site)
+            if home:
+                book[key].update(site=dict(site), at=now.isoformat(timespec="seconds"))
         log(f"  {'✓' if site else '✗'} {key} " + (f"{site['played']}/{site['tested']} {site['speed']}倍速 广告{site['ads']}" if site else "; ".join(failed.values())[:110]))
 
+    if not home:
+        passed = {s["key"] for s in good}
+        for key in at_home:
+            state["misses"][key] = 0 if key in passed else state["misses"].get(key, 0) + 1
+            site = None if key in passed else from_home(key, state, key in groups, now, cfg)
+            if site and not any(b in site["base"] for b in cfg["blocked"]):
+                rejected = {a: r for a, r in rejected.items() if state["sources"].get(a) != key}
+                good.append(site)
+                log(f"  ✓ {key} 这次没通过，暂用家里的实测结果")
     good = rank(good, state)[:cfg["max_sites"]]
     seen = defaultdict(int)
     for s in good:  # 电视上靠名称区分，不能重名
