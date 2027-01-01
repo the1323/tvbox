@@ -11,13 +11,13 @@
     "https://api.dyttcj.com/api.php/provide/vod": "影视电影天堂",
     "https://api.ffzyapi.com/api.php/provide/vod": "非凡资源",
     "https://api.guangsuapi.com/api.php/provide/vod": "光速资源",
-    "https://api.juliang.live/api/provide/vod": "影视巨量",
+    "https://api.juliang.live/api/provide/vod": "巨量资源网",
     "https://api.maoyanapi.top/api.php/provide/vod": "猫眼资源",
     "https://api.niuniuzy.me/api.php/provide/vod": "牛牛点播",
     "https://api.okzyw.net/api.php/provide/vod": "OK资源",
     "https://api.ukuapi.com/api.php/provide/vod": "U酷资源",
     "https://api.ukuapi88.com/api.php/provide/vod": "U酷影视",
-    "https://api.wsyzy.net/api.php/provide/vod": "旺旺二号",
+    "https://api.wsyzy.net/api.php/provide/vod": "裤佬丨采集",
     "https://api.wujinapi.cc/api.php/provide/vod": "wujinapi无尽",
     "https://api.wujinapi.com/api.php/provide/vod": "无尽影视",
     "https://api.wujinapi.me/api.php/provide/vod": "无尽资源",
@@ -298,10 +298,6 @@
     "ffm3u8": {
       "history": [
         [
-          0,
-          3
-        ],
-        [
           1,
           9
         ],
@@ -344,6 +340,10 @@
         [
           0,
           3
+        ],
+        [
+          1,
+          9
         ]
       ]
     },
@@ -418,10 +418,6 @@
           3
         ],
         [
-          0,
-          3
-        ],
-        [
           3,
           12
         ],
@@ -448,6 +444,10 @@
         [
           0,
           3
+        ],
+        [
+          2,
+          9
         ]
       ]
     },
@@ -646,15 +646,15 @@
           20
         ],
         [
+          19,
+          20
+        ],
+        [
+          19,
+          20
+        ],
+        [
           20,
-          20
-        ],
-        [
-          19,
-          20
-        ],
-        [
-          19,
           20
         ]
       ]
@@ -718,10 +718,6 @@
           20
         ],
         [
-          18,
-          20
-        ],
-        [
           0,
           3
         ],
@@ -760,6 +756,10 @@
         [
           0,
           3
+        ],
+        [
+          18,
+          20
         ]
       ]
     },
@@ -934,10 +934,6 @@
           3
         ],
         [
-          0,
-          3
-        ],
-        [
           2,
           9
         ],
@@ -968,16 +964,16 @@
         [
           0,
           3
+        ],
+        [
+          20,
+          20
         ]
       ]
     },
     "dym3u8": {
       "history": [
         [
-          19,
-          20
-        ],
-        [
           20,
           20
         ],
@@ -1015,6 +1011,10 @@
         ],
         [
           19,
+          20
+        ],
+        [
+          20,
           20
         ],
         [
@@ -1130,10 +1130,6 @@
     "mtm3u8": {
       "history": [
         [
-          7,
-          15
-        ],
-        [
           14,
           20
         ],
@@ -1176,6 +1172,10 @@
         [
           5,
           12
+        ],
+        [
+          12,
+          20
         ]
       ]
     },
@@ -1238,10 +1238,6 @@
           20
         ],
         [
-          19,
-          20
-        ],
-        [
           15,
           20
         ],
@@ -1280,15 +1276,15 @@
         [
           20,
           20
+        ],
+        [
+          20,
+          20
         ]
       ]
     },
     "xiguam3u8": {
       "history": [
-        [
-          20,
-          20
-        ],
         [
           20,
           20
@@ -1332,16 +1328,16 @@
         [
           20,
           20
+        ],
+        [
+          20,
+          20
         ]
       ]
     },
     "dzm3u8": {
       "history": [
         [
-          5,
-          12
-        ],
-        [
           7,
           15
         ],
@@ -1384,6 +1380,10 @@
         [
           5,
           12
+        ],
+        [
+          6,
+          15
         ]
       ]
     },
@@ -1434,17 +1434,13 @@
           3
         ],
         [
-          0,
-          3
+          18,
+          20
         ]
       ]
     },
     "rym3u8": {
       "history": [
-        [
-          18,
-          20
-        ],
         [
           17,
           20
@@ -1487,6 +1483,10 @@
         ],
         [
           13,
+          20
+        ],
+        [
+          17,
           20
         ]
       ]
@@ -1598,10 +1598,6 @@
     "iva": {
       "history": [
         [
-          18,
-          20
-        ],
-        [
           20,
           20
         ],
@@ -1644,6 +1640,10 @@
         [
           20,
           20
+        ],
+        [
+          20,
+          20
         ]
       ]
     },
@@ -1662,11 +1662,11 @@
           20
         ],
         [
-          20,
+          18,
           20
         ],
         [
-          18,
+          20,
           20
         ],
         [
@@ -1718,12 +1718,12 @@
           3
         ],
         [
-          0,
-          3
-        ],
-        [
           20,
           20
+        ],
+        [
+          0,
+          3
         ],
         [
           0,
@@ -1753,10 +1753,6 @@
     },
     "ikm3u8": {
       "history": [
-        [
-          0,
-          3
-        ],
         [
           0,
           3
@@ -1799,6 +1795,10 @@
         ],
         [
           18,
+          20
+        ],
+        [
+          19,
           20
         ]
       ]
@@ -1846,7 +1846,7 @@
           20
         ],
         [
-          20,
+          18,
           20
         ],
         [
@@ -2118,10 +2118,6 @@
     "360zy": {
       "history": [
         [
-          17,
-          20
-        ],
-        [
           20,
           20
         ],
@@ -2163,16 +2159,16 @@
         ],
         [
           20,
+          20
+        ],
+        [
+          18,
           20
         ]
       ]
     },
     "changzhangm3u8": {
       "history": [
-        [
-          18,
-          20
-        ],
         [
           12,
           20
@@ -2215,6 +2211,10 @@
         ],
         [
           15,
+          20
+        ],
+        [
+          14,
           20
         ]
       ]
@@ -2346,10 +2346,6 @@
           20
         ],
         [
-          20,
-          20
-        ],
-        [
           18,
           20
         ],
@@ -2359,6 +2355,10 @@
         ],
         [
           20,
+          20
+        ],
+        [
+          19,
           20
         ]
       ]
@@ -2408,6 +2408,10 @@
         [
           19,
           20
+        ],
+        [
+          16,
+          20
         ]
       ]
     },
@@ -2436,7 +2440,7 @@
       ]
     }
   },
-  "last_publish": "2026-12-31T21:24:50+00:00",
+  "last_publish": "2027-01-01T11:03:18+00:00",
   "home": {
     "1080zyk": {
       "history": [
@@ -5103,9 +5107,9 @@
     "https://caiji.jjzyapi.com/api.php/provide/vod": "jjm3u8",
     "https://caiji.kuaichezy.org/api.php/provide/vod": "kcm3u8",
     "https://kuaichezy.com/api.php/provide/vod": "kcm3u8",
-    "https://caiji.maotaizy.cc/api.php/provide/vod": "caiji_maotaizy_cc",
-    "https://mtzy5.com/api.php/provide/vod": "mtzy5_com",
-    "https://maotaizy.com/api.php/provide/vod": "maotaizy_com",
+    "https://caiji.maotaizy.cc/api.php/provide/vod": "mtm3u8",
+    "https://mtzy5.com/api.php/provide/vod": "mtm3u8",
+    "https://maotaizy.com/api.php/provide/vod": "mtm3u8",
     "https://caiji.mgzyapi.com/api.php/provide/vod": "caiji_mgzyapi_com",
     "https://caiji.moduapi.cc/api.php/provide/vod": "modum3u8",
     "https://mdzyapi.com/api.php/provide/vod": "modum3u8",
@@ -5191,49 +5195,49 @@
     "https://ww96.taiee.xyz/api.php/provide/vod": "xiguam3u8"
   },
   "misses": {
-    "1080zyk": 13,
-    "dbm3u8": 13,
-    "dyttm3u8": 13,
-    "ffm3u8": 13,
-    "gsm3u8": 13,
-    "jlm3u8": 13,
-    "nnm3u8": 13,
-    "okm3u8": 13,
-    "ukm3u8": 13,
+    "1080zyk": 14,
+    "dbm3u8": 14,
+    "dyttm3u8": 14,
+    "ffm3u8": 14,
+    "gsm3u8": 14,
+    "jlm3u8": 14,
+    "nnm3u8": 14,
+    "okm3u8": 14,
+    "ukm3u8": 14,
     "wsym3u8": 0,
-    "wjm3u8": 13,
-    "wjwsym3u8": 3,
-    "xlm3u8": 13,
-    "api_zeqaht_com": 13,
-    "zuidam3u8": 13,
-    "bfzym3u8": 13,
+    "wjm3u8": 14,
+    "wjwsym3u8": 0,
+    "xlm3u8": 14,
+    "api_zeqaht_com": 14,
+    "zuidam3u8": 14,
+    "bfzym3u8": 14,
     "dym3u8": 0,
-    "jjm3u8": 13,
-    "kcm3u8": 13,
-    "mtm3u8": 13,
-    "caiji_mgzyapi_com": 13,
+    "jjm3u8": 14,
+    "kcm3u8": 14,
+    "mtm3u8": 14,
+    "caiji_mgzyapi_com": 14,
     "modum3u8": 0,
     "xiguam3u8": 0,
-    "dzm3u8": 13,
-    "lzm3u8": 13,
+    "dzm3u8": 14,
+    "lzm3u8": 14,
     "rym3u8": 0,
-    "yym3u8": 13,
-    "hhm3u8": 13,
+    "yym3u8": 14,
+    "hhm3u8": 14,
     "iva": 0,
     "hnm3u8": 0,
-    "hym3u8": 13,
-    "ikm3u8": 13,
+    "hym3u8": 14,
+    "ikm3u8": 14,
     "jinyingm3u8": 0,
-    "jsm3u8": 13,
-    "sdm3u8": 13,
-    "subm3u8": 13,
-    "snm3u8": 13,
-    "tym3u8": 13,
+    "jsm3u8": 14,
+    "sdm3u8": 14,
+    "subm3u8": 14,
+    "snm3u8": 14,
+    "tym3u8": 14,
     "360zy": 0,
     "changzhangm3u8": 0,
     "iqym3u8": 0,
     "mjzy": 0,
-    "lovedan_net": 6,
-    "dd_jzcbed_xyz": 10
+    "lovedan_net": 7,
+    "dd_jzcbed_xyz": 11
   }
 }
